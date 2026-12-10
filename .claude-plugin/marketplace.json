@@ -1,5 +1,8 @@
 {
   "name": "meus-temas",
   "owner": { "name": "Dagmoores" },
-  "plugins": [{ "name": "mural-de-tinta", "source": "./" }]
+  "plugins": [
+    { "name": "mural-de-tinta", "source": "./" },
+    { "name": "mural-de-tinta-lateral", "source": "./mural-de-tinta-lateral" }
+  ]
 }
