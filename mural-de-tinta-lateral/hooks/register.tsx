@@ -21,10 +21,12 @@ function rng(seed: number) {
   }
 }
 
-// A cena não tem viewBox: uma unidade é um pixel da tela, então a faixa tem
-// sempre a mesma largura, seja qual for o tamanho da janela.
+// A cena tem viewBox de STRIP x TALL e fica presa no canto esquerdo
+// (xMinYMin meet): a altura da janela manda na escala, e o resto da janela,
+// à direita da faixa, fica vazio. Numa janela de 1000 px de altura a faixa
+// tem 300 px de largura.
 const STRIP = 300 // largura da faixa, um pouco mais que a barra lateral
-const TALL = 1600 // altura desenhada; o que passar da janela fica de fora
+const TALL = 1000 // altura da faixa
 const INKS = ['c0', 'c1', 'c2', 'c3', 'c5']
 
 function buildScene(): string {
@@ -129,12 +131,10 @@ function buildScene(): string {
   `
 
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">' +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${STRIP} ${TALL}" preserveAspectRatio="xMinYMin meet">` +
     `<style>${style}</style>` +
-    // Fica tudo preso no canto esquerdo, no tamanho real em pixels.
-    `<svg x="0" y="0" width="${STRIP}" height="${TALL}" overflow="hidden">` +
     parts.join('') +
-    '</svg></svg>'
+    '</svg>'
   )
 }
 
@@ -148,14 +148,17 @@ const LOOK: ThemeSetArgs = {
   backdrop: { scene: 'mural-lateral', glass: { blur: 2, opacity: 0.3 } },
 }
 
+// Diagnóstico temporário: o aviso do fundo sai uma vez por carga do mod.
+let painted = false
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    // Diagnóstico temporário: diz na tela o que o app respondeu ao tema.
     try {
       const set = await $.theme.set(LOOK)
-      if (!set.isDrawn) {
-        $.ui.status(set.reason)
-      }
+      $.ui.toast(set.isDrawn ? 'Mural lateral: tema aceito' : `Mural lateral: tema não desenhado (${set.reason})`)
     } catch (error) {
+      $.ui.toast(`Mural lateral: o app recusou o tema: ${String(error)}`)
       $.ui.log(String(error))
     }
     return next(e)
@@ -165,7 +168,11 @@ export const register: Register = on => {
     if (e.surface !== 'desktop') {
       return next(e)
     }
+    if (!painted) {
+      painted = true
+      $.ui.toast('Mural lateral: o app pediu o fundo, desenhando a faixa')
+    }
     const { Svg } = $.ui.resolve(e)
-    return <Svg source={SCENE} alt="Faixa de action painting atrás da barra lateral: pinceladas e respingos de tinta preta, vermelha, amarela, azul e ocre" />
+    return <Svg source={SCENE} isInteractive alt="Faixa de action painting atrás da barra lateral: pinceladas e respingos de tinta preta, vermelha, amarela, azul e ocre" />
   })
 }
